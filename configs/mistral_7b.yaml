@@ -1,0 +1,57 @@
+# Fine-tuning config for Mistral 7B on ROCm
+
+model:
+  name: "mistralai/Mistral-7B-v0.1"
+  torch_dtype: bfloat16
+  trust_remote_code: true
+  attn_implementation: "flash_attention_2"
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_quant_type: "nf4"
+
+lora:
+  r: 32
+  lora_alpha: 16
+  lora_dropout: 0.1
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+training:
+  output_dir: "./output/mistral-7b"
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 16
+  learning_rate: 1e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  logging_steps: 5
+  save_steps: 500
+  eval_strategy: "steps"
+  eval_steps: 500
+  bf16: true
+  gradient_checkpointing: true
+  max_grad_norm: 1.0
+  optim: "paged_adamw_8bit"
+
+data:
+  dataset: "Open-Orca/SlimOrca"
+  format: "sharegpt"
+  max_length: 4096
+  val_split: 0.02
+
+rocm:
+  hip_visible_devices: "0"
+  hsa_override_gfx_version: "11.0.0"
+  gpu_arch: "gfx1100"

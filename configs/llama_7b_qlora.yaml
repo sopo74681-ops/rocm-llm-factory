@@ -1,0 +1,61 @@
+# QLoRA fine-tuning config for LLaMA 7B on ROCm
+
+model:
+  name: "meta-llama/Llama-2-7b-hf"
+  torch_dtype: bfloat16
+  trust_remote_code: true
+  attn_implementation: "flash_attention_2"  # ROCm flash attention
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_quant_type: "nf4"
+
+lora:
+  r: 64
+  lora_alpha: 16
+  lora_dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+training:
+  output_dir: "./output/llama-7b-qlora"
+  num_train_epochs: 3
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 8
+  learning_rate: 2e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  logging_steps: 10
+  save_steps: 200
+  save_total_limit: 3
+  eval_strategy: "steps"
+  eval_steps: 200
+  bf16: true
+  tf32: true
+  gradient_checkpointing: true
+  max_grad_norm: 0.3
+  dataloader_num_workers: 4
+  group_by_length: true
+
+data:
+  dataset: "tatsu-lab/alpaca"
+  format: "alpaca"
+  max_length: 2048
+  val_split: 0.05
+
+rocm:
+  hip_visible_devices: "0,1"
+  hsa_override_gfx_version: "11.0.0"
+  rocr_debug_level: 0
+  gpu_arch: "gfx1100"
